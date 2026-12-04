@@ -1,0 +1,13 @@
+-- What changed from the spec, and why? -- 
+The biggest change was inside KitchenQueue. The spec described a wrapper around a Deque<Order>, but since I could not import the ArrayDeque library, I had to write my own generic LinkedDeque<T> with a private Node class. I kept KitchenQueue's public methods exactly as specified, so the tests did not need to change, and that is the main reason I could swap the data structure at all. Also, cancelled orders are flagged and never removed, so size, peekFront, and positionOf skip them, and dequeueFront discards any that reach the front. 
+  enqueue and addRemakeToFront also reject any order that is not WAITING, not just null. Writing the tests exposed mismatches in the spec itself: validateQuantity was written as 1 < q < 99 instead of 1 to 99, and the test plan's cancelOrder(String) returning false did not match the int ticket numbers used everywhere else. 
+  For the change feature, I added enqueueRush(Order), so the line order is remakes, then rush orders, then normal orders. To insert in constant time, KitcheneQueue keeps a pointer to the last node of the priority region, and Order gets a rush flag through a new constructor. 
+
+-- Separation of concerns: Week 10 vs. now -- 
+In Week 10, I thought of separation of concerns as splitting code into classes and methods that do one thing. Now, I think of it as a rule about who is allowed to know what: the model never knows a screen exists, the views never decide what counts as valid, and the controller is the only bridge between them. I wrote and ran all of the KitchenQueue tests without any UI at all, and replacing the Java deque with my own LinkedDeque changed one file.
+
+-- Where MVC helped -- 
+The clearest benefit was that the model could be built and tested alone. The design also let three of us work in parallel against agreed method signatures, and it gave each of us a clear owner and a clear place to look when something broke. Validation was easier to reason about because each bad input had one layer responsible for catching it, with the model as a backstop. 
+
+-- Where MVC got in the way --
+Every new capability has to be plumbed through several layers. Cancellation and rush orders each touch the model, the controller, and a view, even when the logic itself lives in one class. Splitting validation between the controller and the model meant the quantity range ended up checked in two places. The model only accepts the exact MenuItem objects it hands out, and setInStock is public, so a view could change state, but it should not. Rush orders are pushed against an earlier design decision. A deque only inserts at the front or back, but rush orders belong in the middle, which is what led to an extra pointer.
